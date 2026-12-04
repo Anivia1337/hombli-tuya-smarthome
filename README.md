@@ -156,6 +156,8 @@ The **SNMP** tab next to **Smarthome** shows a Synology NAS and a network printe
 
 List the devices in `SNMP_DEVICES` in `config.php` (see `config.example.php`). Readings are cached for 10 seconds.
 
+A device on Wi-Fi, such as most printers, sometimes misses a reading while it wakes up or is busy. Each request is tried three times with a 1 s timeout. If a device still does not answer, its card keeps the last good values for up to 2 minutes and says how old they are. Only after that it shows the device as offline. To change the 2 minutes, edit `SNMP_GRACE` in `lib.php`.
+
 ## How it works
 
 | File | Purpose |

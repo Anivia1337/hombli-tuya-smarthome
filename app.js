@@ -126,11 +126,13 @@ async function load() {
 }
 
 // SNMP tab: NAS and printer. The server returns rows, bars and an optional table per device.
-function snmpCard(d) {
+// 'stale': the last reading got no answer, these are the values from ok_time (lib.php).
+function snmpCard(d, time) {
   const c = el('article', 'card' + (d.error ? ' off' : '') + (d.table ? ' wide' : ''));
   const h = el('h2', '', d.name);
   h.append(el('span', 'pill' + (d.warn ? ' bad' : ''), d.error ? 'Offline' : d.status));
   c.append(h);
+  if (d.stale) c.append(el('p', 'sub', `No answer, values from ${Math.max(0, time - d.ok_time)} s ago`));
   if (d.error) {
     c.append(el('p', 'err', d.error));
     return c;
@@ -173,7 +175,7 @@ async function loadSnmp() {
     const r = await fetch('api.php?view=snmp', { cache: 'no-store' });
     if (r.status === 401) { location.reload(); return; }
     const d = await r.json();
-    $('snmp').replaceChildren(...d.devices.map(snmpCard));
+    $('snmp').replaceChildren(...d.devices.map((x) => snmpCard(x, d.time)));
     $('updated').textContent = 'Updated ' + new Date(d.time * 1000).toLocaleTimeString(LOCALE);
   } catch {
     $('updated').textContent = 'Connection failed';

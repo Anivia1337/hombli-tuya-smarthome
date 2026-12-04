@@ -76,7 +76,7 @@ function snmp_request(string $host, string $community, int $pdu, array $oids, in
     $fp = @stream_socket_client("udp://$host:161", $errno, $err, 1);
     if (!$fp) throw new RuntimeException("$host: $err");
     stream_set_timeout($fp, 1);
-    for ($try = 0, $r = ''; $try < 2 && $r === ''; $try++) {
+    for ($try = 0, $r = ''; $try < 3 && $r === ''; $try++) { // 3 x 1 s: Wi-Fi devices wake slowly
         fwrite($fp, $msg);
         $r = (string) fread($fp, 65535);
     }

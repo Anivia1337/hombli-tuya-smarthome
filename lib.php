@@ -46,12 +46,26 @@ function smarthome_status(): string
 }
 
 // The SNMP tab (NAS, printer) as JSON, cached 10 s.
+// A device on Wi-Fi misses a reading now and then. For up to SNMP_GRACE seconds
+// the card keeps its last good values ('ok_time', plus 'stale' with the error);
+// only after that it shows the error.
+const SNMP_GRACE = 120;
 function smarthome_snmp(): string
 {
     require_once __DIR__ . '/snmp.php';
     $cache = sys_get_temp_dir() . '/smarthome-snmp.json';
     if (is_file($cache) && time() - filemtime($cache) < 10) return (string) file_get_contents($cache);
-    $json = json_encode(['time' => time(), 'devices' => array_map('snmp_device', defined('SNMP_DEVICES') ? SNMP_DEVICES : [])], JSON_INVALID_UTF8_SUBSTITUTE);
+    $old = array_column(@json_decode((string) @file_get_contents($cache), true)['devices'] ?? [], null, 'name');
+    $now = time();
+    $devices = [];
+    foreach (defined('SNMP_DEVICES') ? SNMP_DEVICES : [] as $d) {
+        $r = snmp_device($d);
+        $prev = $old[$d['name']] ?? null;
+        if (empty($r['error'])) $r['ok_time'] = $now;
+        elseif ($prev && empty($prev['error']) && $now - ($prev['ok_time'] ?? 0) <= SNMP_GRACE) $r = ['stale' => $r['error']] + $prev;
+        $devices[] = $r;
+    }
+    $json = json_encode(['time' => $now, 'devices' => $devices], JSON_INVALID_UTF8_SUBSTITUTE);
     file_put_contents($cache, $json, LOCK_EX);
     return $json;
 }
